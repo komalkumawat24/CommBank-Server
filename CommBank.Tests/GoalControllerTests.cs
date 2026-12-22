@@ -63,12 +63,30 @@ public class GoalControllerTests
     }
 
     [Fact]
-    public async void GetForUser()
+    public async Task GetForUser()
     {
         // Arrange
-        
+        var goals = collections.GetGoals();
+        var users = collections.GetUsers();
+        var expectedUserId = users[0].Id!;
+        IGoalsService goalsService = new FakeGoalsService(goals, goals[0]);
+        IUsersService usersService = new FakeUsersService(users, users[0]);
+        GoalController controller = new(goalsService, usersService);
+
         // Act
-        
+        controller.ControllerContext.HttpContext = new Microsoft.AspNetCore.Http.DefaultHttpContext();
+        var result = await controller.GetForUser(expectedUserId);
+
         // Assert
+        Assert.NotNull(result);
+        Assert.Equal(
+            goals.Where(goal => goal.UserId == expectedUserId).Select(goal => goal.Id),
+            result!.Select(goal => goal.Id));
+
+        foreach (Goal goal in result)
+        {
+            Assert.IsAssignableFrom<Goal>(goal);
+            Assert.Equal(expectedUserId, goal.UserId);
+        }
     }
 }
